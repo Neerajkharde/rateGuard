@@ -2,6 +2,8 @@ package com.neeraj.rateguard.limiter;
 
 import com.neeraj.rateguard.config.RateLimiterProperties;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,7 @@ public class SlidingWindowRateLimiter implements RateLimiter{
     private final StringRedisTemplate redisTemplate;
     private final RateLimiterProperties properties;
     private final RedisScript<Long> rateLimiterScript;
+    private static final Logger logger = LoggerFactory.getLogger(SlidingWindowRateLimiter.class);
 
     @Override
     public boolean allowRequest(String clientId) {
@@ -30,16 +33,36 @@ public class SlidingWindowRateLimiter implements RateLimiter{
 
         String member = currentTime + ":" + UUID.randomUUID();
 
-        Long result = redisTemplate.execute(
-                rateLimiterScript,
-                Collections.singletonList(key),
-                String.valueOf(currentTime),
-                String.valueOf(properties.windowSize()),
-                String.valueOf(properties.maxRequests()),
-                member
-        );
+        try {
 
-        return result != null && result == 1;
+            Long result = redisTemplate.execute(
+                    rateLimiterScript,
+                    Collections.singletonList(key),
+                    String.valueOf(currentTime),
+                    String.valueOf(properties.windowSize()),
+                    String.valueOf(properties.maxRequests()),
+                    member
+            );
+
+            if (Long.valueOf(1).equals(result)) {
+                logger.info("RateLimiter ALLOW client={} key={}", clientId, key);
+                return true;
+            }
+
+            logger.warn("RateLimiter BLOCK client={} key={}", clientId, key);
+            return false;
+
+        } catch (Exception ex) {
+
+            logger.error(
+                    "Redis failure while processing client={} key={}",
+                    clientId,
+                    key,
+                    ex
+            );
+
+            throw ex;
+        }
     }
 
 }

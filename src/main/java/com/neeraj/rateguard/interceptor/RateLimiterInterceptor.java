@@ -6,6 +6,8 @@ import com.neeraj.rateguard.limiter.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,8 @@ public class RateLimiterInterceptor implements HandlerInterceptor {
 
     private final RateLimiter rateLimiter;
     private final HandlerExceptionResolver exceptionResolver;
+    private static final Logger logger =
+            LoggerFactory.getLogger(RateLimiterInterceptor.class);
 
     public RateLimiterInterceptor(
             RateLimiter rateLimiter,
@@ -33,7 +37,20 @@ public class RateLimiterInterceptor implements HandlerInterceptor {
         // The controller never knows a rate limiter exists anymore.
         String clientId = request.getHeader("X-Client-Id");
 
+        logger.info(
+                "Incoming request client={} method={} path={}",
+                clientId,
+                request.getMethod(),
+                request.getRequestURI()
+        );
+
         if (clientId == null || clientId.isBlank()) {
+            logger.warn(
+                    "Missing client id for method={} path={}",
+                    request.getMethod(),
+                    request.getRequestURI()
+            );
+
             exceptionResolver.resolveException(
                     request,
                     response,
@@ -44,6 +61,13 @@ public class RateLimiterInterceptor implements HandlerInterceptor {
         }
 
         if (!rateLimiter.allowRequest(clientId)) {
+            logger.warn(
+                    "Blocked request client={} method={} path={}",
+                    clientId,
+                    request.getMethod(),
+                    request.getRequestURI()
+            );
+
             exceptionResolver.resolveException(
                     request,
                     response,
@@ -57,6 +81,12 @@ public class RateLimiterInterceptor implements HandlerInterceptor {
         // We're telling Spring:
         //
         //"Hey, here's an exception. Handle it exactly as if it had been thrown from a controller."
+        logger.info(
+                "Allowed request client={} method={} path={}",
+                clientId,
+                request.getMethod(),
+                request.getRequestURI()
+        );
 
         return true;
     }

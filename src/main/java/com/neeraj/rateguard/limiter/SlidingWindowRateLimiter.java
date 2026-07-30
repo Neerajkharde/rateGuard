@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
+import io.micrometer.core.instrument.Timer;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -35,6 +36,7 @@ public class SlidingWindowRateLimiter implements RateLimiter{
 
         String member = currentTime + ":" + UUID.randomUUID();
 
+        Timer.Sample sample = Timer.start();
         try {
 
             Long result = redisTemplate.execute(
@@ -66,6 +68,8 @@ public class SlidingWindowRateLimiter implements RateLimiter{
             );
 
             throw ex;
+        }finally {
+            sample.stop(metrics.redisExecutionTimer());
         }
     }
 

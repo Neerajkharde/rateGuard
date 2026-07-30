@@ -1,0 +1,13 @@
+version: '3.8'
+services:
+
+  redis:
+
+    image: redis:7.4
+
+    container_name: rateguard-redis
+
+    ports:
+      - "6379:6379"
+
+    restart: unless-stopped

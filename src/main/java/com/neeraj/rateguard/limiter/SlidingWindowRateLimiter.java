@@ -2,9 +2,11 @@ package com.neeraj.rateguard.limiter;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.UUID;
 
 @Component
@@ -12,6 +14,7 @@ import java.util.UUID;
 public class SlidingWindowRateLimiter implements RateLimiter{
 
     private final StringRedisTemplate redisTemplate;
+    private final RedisScript<Long> rateLimiterScript;
     private static final int MAX_REQUESTS = 5;
     private static final long WINDOW_SIZE = 60; // seconds
 
@@ -25,38 +28,18 @@ public class SlidingWindowRateLimiter implements RateLimiter{
         String key = "rate:" + clientId;
         // Each user gets their own Sorted Set.
 
-        redisTemplate.opsForZSet()
-                .removeRangeByScore(
-                        key,
-                        0,
-                        currentTime - WINDOW_SIZE
-                );
-//        No loops.
-//        No scanning in Java.
-//        Redis does it internally in O(log N).
+        String member = currentTime + ":" + UUID.randomUUID();
 
-        Long requestCount = redisTemplate.opsForZSet().zCard(key);
-        // zCard will return the number of elements in the sorted set,
-        // which is the number of requests in the last 60 seconds.
-
-        if (requestCount != null && requestCount >= MAX_REQUESTS) {
-            return false;
-        }
-
-        // Add the current request to the sorted set with the current timestamp as the score
-        redisTemplate.opsForZSet()
-                .add(
-                        key,
-                        String.valueOf(currentTime) + ":" + UUID.randomUUID(), // unique value for each request
-                        currentTime
-                );
-
-        redisTemplate.expire(
-                key,
-                Duration.ofSeconds(WINDOW_SIZE)
+        Long result = redisTemplate.execute(
+                rateLimiterScript,
+                Collections.singletonList(key),
+                String.valueOf(currentTime),
+                String.valueOf(WINDOW_SIZE),
+                String.valueOf(MAX_REQUESTS),
+                member
         );
 
-        return true;
+        return result != null && result == 1;
     }
 
 }

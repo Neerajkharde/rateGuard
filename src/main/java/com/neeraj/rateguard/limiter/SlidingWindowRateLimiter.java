@@ -1,5 +1,6 @@
 package com.neeraj.rateguard.limiter;
 
+import com.neeraj.rateguard.config.RateLimiterProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -14,9 +15,8 @@ import java.util.UUID;
 public class SlidingWindowRateLimiter implements RateLimiter{
 
     private final StringRedisTemplate redisTemplate;
+    private final RateLimiterProperties properties;
     private final RedisScript<Long> rateLimiterScript;
-    private static final int MAX_REQUESTS = 5;
-    private static final long WINDOW_SIZE = 60; // seconds
 
     @Override
     public boolean allowRequest(String clientId) {
@@ -34,8 +34,8 @@ public class SlidingWindowRateLimiter implements RateLimiter{
                 rateLimiterScript,
                 Collections.singletonList(key),
                 String.valueOf(currentTime),
-                String.valueOf(WINDOW_SIZE),
-                String.valueOf(MAX_REQUESTS),
+                String.valueOf(properties.windowSize()),
+                String.valueOf(properties.maxRequests()),
                 member
         );
 

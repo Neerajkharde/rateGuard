@@ -14,11 +14,6 @@ public class TestController {
 
     @GetMapping("/test")
     public String test(@RequestParam String clientId) {
-
-        if (rateLimiter.allowRequest(clientId)) {
-            return "✅ Request Allowed";
-        }
-
-        return "❌ Rate Limit Exceeded";
+        return "Hello from RateGuard";
     }
 }

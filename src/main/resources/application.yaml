@@ -9,5 +9,8 @@ spring:
 server:
   port: 8080
 
+rate-limiter:
+  max-requests: {MAX_REQUESTS:5}
+  window-size: {WINDOW_SIZE:60} # in seconds
 
 

@@ -2,8 +2,10 @@ package com.neeraj.rateguard.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.Map;
+
 @ConfigurationProperties(prefix = "rate-limiter")
 public record RateLimiterProperties(
-        int maxRequests,
-        long windowSize) {
-}
+        RateLimitConfig defaultConfig,
+        Map<String, RateLimitConfig> endpoints
+) {}

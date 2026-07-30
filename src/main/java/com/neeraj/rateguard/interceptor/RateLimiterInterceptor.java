@@ -60,7 +60,7 @@ public class RateLimiterInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        if (!rateLimiter.allowRequest(clientId)) {
+        if (!rateLimiter.allowRequest(clientId, request.getRequestURI())) {
             logger.warn(
                     "Blocked request client={} method={} path={}",
                     clientId,

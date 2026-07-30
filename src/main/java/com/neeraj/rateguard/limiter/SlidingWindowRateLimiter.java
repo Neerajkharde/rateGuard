@@ -1,7 +1,9 @@
 package com.neeraj.rateguard.limiter;
 
+import com.neeraj.rateguard.config.RateLimitConfig;
 import com.neeraj.rateguard.config.RateLimiterProperties;
 import com.neeraj.rateguard.metrics.RateLimiterMetrics;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,17 +26,27 @@ public class SlidingWindowRateLimiter implements RateLimiter{
     private final RedisScript<Long> rateLimiterScript;
     private static final Logger logger = LoggerFactory.getLogger(SlidingWindowRateLimiter.class);
 
+    @PostConstruct
+    public void printConfig() {
+        System.out.println(properties.defaultConfig());
+        System.out.println(properties.endpoints());
+    }
+
     @Override
-    public boolean allowRequest(String clientId) {
+    public boolean allowRequest(String clientId, String requestPath) {
 
         // Logic will come here
         long currentTime = System.currentTimeMillis() / 1000;
 
         // Redis key for the client
-        String key = "rate:" + clientId;
+        String key = "rate:" + clientId + ":" + requestPath;
         // Each user gets their own Sorted Set.
 
         String member = currentTime + ":" + UUID.randomUUID();
+
+        RateLimitConfig config =
+                properties.endpoints()
+                        .getOrDefault(requestPath, properties.defaultConfig());
 
         Timer.Sample sample = Timer.start();
         try {
@@ -43,8 +55,8 @@ public class SlidingWindowRateLimiter implements RateLimiter{
                     rateLimiterScript,
                     Collections.singletonList(key),
                     String.valueOf(currentTime),
-                    String.valueOf(properties.windowSize()),
-                    String.valueOf(properties.maxRequests()),
+                    String.valueOf(config.windowSize()),
+                    String.valueOf(config.maxRequests()),
                     member
             );
 

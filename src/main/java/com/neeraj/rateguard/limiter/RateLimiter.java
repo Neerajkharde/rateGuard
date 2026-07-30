@@ -1,7 +1,7 @@
 package com.neeraj.rateguard.limiter;
 
 public interface RateLimiter {
-    boolean allowRequest(String key);
+    boolean allowRequest(String key, String requestPath);
     // This lets us swap algorithms without changing the rest of the application.
 }
 

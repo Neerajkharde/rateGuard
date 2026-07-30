@@ -12,8 +12,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class TestController {
     private final RateLimiter rateLimiter;
 
-    @GetMapping("/test")
-    public String test() {
-        return "Hello from RateGuard";
+    @GetMapping("/login")
+    public String login() {
+        return "Hello from RateGuard. You are Logged IN";
+    }
+
+    @GetMapping("/payments")
+    public String payments() {
+        return "Processing Payments";
+    }
+
+    @GetMapping("/products")
+    public String products() {
+        return "Ordering Products";
     }
 }

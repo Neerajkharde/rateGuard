@@ -9,9 +9,28 @@ spring:
 server:
   port: 8080
 
+#rate-limiter:
+#  max-requests: ${MAX_REQUESTS:5}
+#  window-size: ${WINDOW_SIZE:60} # in seconds
+
 rate-limiter:
-  max-requests: ${MAX_REQUESTS:5}
-  window-size: ${WINDOW_SIZE:60} # in seconds
+  default-config:
+    max-requests: ${MAX_REQUESTS:5}
+    window-size: ${WINDOW_SIZE:60}
+
+  endpoints:
+    "[/login]":
+      max-requests: 3
+      window-size: 60
+
+    "[/payments]":
+      max-requests: 2
+      window-size: 60
+
+    "[/products]":
+      max-requests: 100
+      window-size: 60
+
 
 management:
   endpoints:

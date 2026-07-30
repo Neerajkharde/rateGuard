@@ -1,4 +1,4 @@
-# 🧠 NERDY.md
+# 🧠 Technical_Details.md
 
 > A technical deep dive into the architecture, design decisions, and implementation of **RateGuard**.
 

@@ -1,6 +1,7 @@
 package com.neeraj.rateguard.limiter;
 
 import com.neeraj.rateguard.config.RateLimiterProperties;
+import com.neeraj.rateguard.metrics.RateLimiterMetrics;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class SlidingWindowRateLimiter implements RateLimiter{
 
     private final StringRedisTemplate redisTemplate;
+    private final RateLimiterMetrics metrics;
     private final RateLimiterProperties properties;
     private final RedisScript<Long> rateLimiterScript;
     private static final Logger logger = LoggerFactory.getLogger(SlidingWindowRateLimiter.class);
@@ -45,10 +47,12 @@ public class SlidingWindowRateLimiter implements RateLimiter{
             );
 
             if (Long.valueOf(1).equals(result)) {
+                metrics.incrementAllowed();
                 logger.info("RateLimiter ALLOW client={} key={}", clientId, key);
                 return true;
             }
 
+            metrics.incrementBlocked();
             logger.warn("RateLimiter BLOCK client={} key={}", clientId, key);
             return false;
 

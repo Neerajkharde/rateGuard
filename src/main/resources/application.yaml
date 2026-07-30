@@ -13,4 +13,8 @@ rate-limiter:
   max-requests: ${MAX_REQUESTS:5}
   window-size: ${WINDOW_SIZE:60} # in seconds
 
-
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus

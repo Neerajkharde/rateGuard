@@ -13,7 +13,7 @@ public class TestController {
     private final RateLimiter rateLimiter;
 
     @GetMapping("/test")
-    public String test(@RequestParam String clientId) {
+    public String test() {
         return "Hello from RateGuard";
     }
 }
